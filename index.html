@@ -1,0 +1,114 @@
+<!--
+ The Emularity: An Example C64 Loader
+ For use with The Emularity, downloadable at http://www.emularity.com/
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- emulator files (scripts, game, splash image) are resolved from emulator/ -->
+    <base href="emulator/">
+    <title>Goblin RELOADED - Play online</title>
+    <style>
+      body { margin: 0; padding: 1rem; background: #111; color: #eee; font-family: sans-serif; text-align: center; }
+      a { color: #9cf; }
+      #screen { position: relative; max-width: 768px; margin: 0 auto; }
+      canvas { display: block; margin: 0 auto; max-width: 100%; height: auto !important; }
+      #touch { display: none; gap: 1rem; max-width: 768px; margin: 1rem auto 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+      #touch button { flex: 1; min-height: 4.5rem; border: 0; border-radius: .75rem; background: #333; color: #eee; font: bold 1.5rem sans-serif; touch-action: none; }
+      #touch button.pressed { background: #777; }
+      @media (any-pointer: coarse) {
+        #touch { display: flex; }
+        /* keep the buttons on screen below the game */
+        canvas { max-height: calc(100vh - 8rem); max-height: calc(100dvh - 8rem); }
+      }
+      @media (any-pointer: coarse) and (orientation: landscape) {
+        h1 { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Goblin RELOADED</h1>
+    <div id="screen">
+      <canvas id="canvas" width="768" height="544"></canvas>
+    </div>
+    <div id="touch">
+      <button type="button" data-key="o" aria-label="Move left">&#9664;&#xFE0E;</button>
+      <button type="button" data-key=" ">START</button>
+      <button type="button" data-key="p" aria-label="Move right">&#9654;&#xFE0E;</button>
+    </div>
+    <p>Loading takes a while: wait for <b>PRESS ANY KEY</b>.</p>
+    <p>
+      Move with <kbd>O</kbd> and <kbd>P</kbd>. After game over press any key to play again, or <kbd>N</kbd> to quit.
+      On touch devices use the on-screen buttons.
+    </p>
+    <p><a href="https://github.com/mad4j/c64-goblin">Source code on GitHub</a></p>
+    <script type="text/javascript" src="es6-promise.js"></script>
+    <script type="text/javascript" src="browserfs.min.js"></script>
+    <script type="text/javascript" src="loader.js"></script>
+    <script type="text/javascript">
+      var emulator = new Emulator(document.querySelector("#canvas"),
+                                  null,
+                                  new VICELoader(VICELoader.emulatorJS("emulators/vicejs/vice-resid.js"),
+                                                 VICELoader.nativeResolution(768, 544),
+                                                 VICELoader.extraArgs(["-soundfragsize", "4",
+                                                                       "-soundrate", "48000",
+                                                                       "-soundsync", "2",
+                                                                       "-soundbufsize", "150",
+                                                                       "-residsamp", "0",
+                                                                       "-joydev1", "4"]),
+                                                 VICELoader.mountFile("goblin.prg",
+                                                                      VICELoader.fetchFile("Disc 1",
+                                                                                           "games/goblin.prg")),
+                                                                      VICELoader.fliplist([["goblin.prg"]]),
+                                                 VICELoader.autoLoad("goblin.prg")))
+      emulator.start({ waitAfterDownloading: false });
+
+      // Browsers keep audio suspended until the user interacts with the page
+      ['keydown', 'pointerdown', 'touchend'].forEach(function (type) {
+        window.addEventListener(type, function () {
+          var audio = window.SDL && window.SDL.audioContext;
+          if (audio && audio.state === 'suspended') {
+            audio.resume();
+          }
+        }, true);
+      });
+
+      // Touch buttons send the same key events as a physical keyboard
+      // (the emulator only looks at event.key)
+      function sendKey(type, key) {
+        document.dispatchEvent(new KeyboardEvent(type, { key: key, bubbles: true, cancelable: true }));
+      }
+
+      document.querySelectorAll('#touch button').forEach(function (button) {
+        var key = button.dataset.key;
+        var pressedAt, releaseTimer;
+
+        button.addEventListener('pointerdown', function (e) {
+          e.preventDefault();
+          clearTimeout(releaseTimer);
+          button.classList.add('pressed');
+          pressedAt = Date.now();
+          sendKey('keydown', key);
+        });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (type) {
+          button.addEventListener(type, function () {
+            if (!button.classList.contains('pressed')) {
+              return;
+            }
+            button.classList.remove('pressed');
+            // The emulator misses key presses that last only a few milliseconds
+            releaseTimer = setTimeout(function () {
+              sendKey('keyup', key);
+            }, Math.max(0, 100 - (Date.now() - pressedAt)));
+          });
+        });
+        button.addEventListener('contextmenu', function (e) {
+          e.preventDefault();
+        });
+      });
+    </script>
+  </body>
+</html>

@@ -1,7 +1,7 @@
 Goblin RELOADED
 ===============
 
-**[▶ Play in your browser](https://mad4j.github.io/c64-goblin/emulator/)** (`O`/`P` keys or on-screen touch buttons to move)
+**[▶ Play in your browser](https://mad4j.github.io/c64-goblin/)** (`O`/`P` keys or on-screen touch buttons to move)
 
 C64 remake of Compute! Goblin (by Dan Goff) using:
 
