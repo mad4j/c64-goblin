@@ -20,12 +20,20 @@ Original source from [Compute! Magazine](http://www.atarimagazines.com/compute/i
 
 
 ### Reduced startup time
-Only digit chars are copied from ROM map (80 instead of 2048 bytes)
+Only the chars in use are copied from ROM map (768 instead of 2048 bytes)
 
 ### Improved code readabilty
 * Code identation
 * Subroutines
 * List Zones
+
+### Faster game loop
+* Game loop at the beginning of the program, its variables defined first
+* Constant speed based on the `TI` clock (`DT` jiffies per step: lower it for a faster game)
+* Eating sound fades out without pausing the game
+
+### Build
+`Goblin/goblin.prg` is built from `Goblin/goblin.bas` (CBM prg Studio); copy it to `emulator/games/` to update the online version.
 
 ### Goals
 - [ ] more readable code
